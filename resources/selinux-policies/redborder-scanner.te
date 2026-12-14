@@ -1,0 +1,5 @@
+module redborder-scanner 1.0;
+
+require {
+    type bin_t;
+}

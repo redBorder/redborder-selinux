@@ -27,6 +27,8 @@ mkdir -p build
 /usr/bin/semodule_package -o build/redborder-proxy.pp -m build/redborder-proxy.mod
 /usr/bin/checkmodule -M -m -o build/redborder-intrusion.mod resources/selinux-policies/redborder-intrusion.te
 /usr/bin/semodule_package -o build/redborder-intrusion.pp -m build/redborder-intrusion.mod
+/usr/bin/checkmodule -M -m -o build/redborder-scanner.mod resources/selinux-policies/redborder-scanner.te
+/usr/bin/semodule_package -o build/redborder-scanner.pp -m build/redborder-scanner.mod -f resources/selinux-policies/redborder-scanner.fc
 
 %install
 mkdir -p %{buildroot}/etc/selinux
@@ -34,6 +36,7 @@ install -D -m 0644 build/redborder-manager.pp %{buildroot}/etc/selinux/
 install -D -m 0644 build/redborder-ips.pp %{buildroot}/etc/selinux/
 install -D -m 0644 build/redborder-proxy.pp %{buildroot}/etc/selinux/
 install -D -m 0644 build/redborder-intrusion.pp %{buildroot}/etc/selinux/
+install -D -m 0644 build/redborder-scanner.pp %{buildroot}/etc/selinux/
 
 %pre
 
@@ -83,12 +86,18 @@ case "$1" in
   ;;
 esac
 
+if getenforce 2>/dev/null | grep -qv Disabled; then
+  semodule -i /etc/selinux/redborder-scanner.pp
+  [ -e /usr/lib/redborder/bin/rb-scanner ] && restorecon /usr/lib/redborder/bin/rb-scanner 2>/dev/null || :
+fi
+
 %files
 %defattr(0644,root,root)
 /etc/selinux/redborder-manager.pp
 /etc/selinux/redborder-ips.pp
 /etc/selinux/redborder-proxy.pp
 /etc/selinux/redborder-intrusion.pp
+/etc/selinux/redborder-scanner.pp
 
 %doc
 

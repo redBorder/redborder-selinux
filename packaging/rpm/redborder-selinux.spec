@@ -47,42 +47,18 @@ case "$1" in
     :
   ;;
   2)
-    # This is an upgrade.
-    semodule -l | grep redborder-manager &>/dev/null
-    if [ $? -eq 0 ]; then
-      semodule -r redborder-manager
-    fi
-    getenforce | grep -v Disabled && rpm -qa | grep redborder-manager &>/dev/null
-    if [ $? -ne 0 ]; then
-      semodule -i /etc/selinux/redborder-manager.pp
-    fi 
-    
-    semodule -l | grep redborder-ips &>/dev/null
-    if [ $? -eq 0 ]; then
-      semodule -r redborder-ips
-    fi
-    getenforce | grep -v Disabled && rpm -qa | grep redborder-ips &>/dev/null
-    if [ $? -eq 0 ]; then
-      semodule -i /etc/selinux/redborder-ips.pp
-    fi 
-
-    semodule -l | grep redborder-proxy &>/dev/null
-    if [ $? -eq 0 ]; then
-      semodule -r redborder-proxy
-    fi
-    getenforce | grep -v Disabled && rpm -qa | grep redborder-proxy &>/dev/null
-    if [ $? -eq 0 ]; then
-      semodule -i /etc/selinux/redborder-proxy.pp
-    fi 
-
-    semodule -l | grep redborder-intrusion &>/dev/null
-    if [ $? -eq 0 ]; then
-      semodule -r redborder-intrusion
-    fi
-    getenforce | grep -v Disabled && rpm -qa | grep redborder-intrusion &>/dev/null
-    if [ $? -eq 0 ]; then
-      semodule -i /etc/selinux/redborder-intrusion.pp
-    fi 
+    # This is an upgrade: load again the module of each redborder package
+    # installed, when SELinux is not disabled. The modules of the packages
+    # that are not installed are left as they are.
+    for module in redborder-manager redborder-ips redborder-proxy redborder-intrusion; do
+      rpm -q "$module" &>/dev/null || continue
+      if semodule -l | grep -qx "$module"; then
+        semodule -r "$module"
+      fi
+      if getenforce | grep -qv Disabled; then
+        semodule -i "/etc/selinux/$module.pp"
+      fi
+    done
   ;;
 esac
 
